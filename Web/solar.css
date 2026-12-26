@@ -1,0 +1,55 @@
+/* Solar: a mesma massinha no plugin e no celular */
+@font-face{font-family:Sniglet;src:url(Sniglet.ttf)}
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%}
+button,input{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:default}:focus{outline:none}:focus-visible{outline:3px solid #ffb14a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#pl{position:absolute;left:0;top:0;width:1040px;height:760px;transform-origin:0 0;background:url(panel0.webp) 0 0/100% 100%;font:400 20px/1 Sniglet,sans-serif;color:#fbf0d4;user-select:none;-webkit-user-select:none}
+#pl>*{position:absolute}
+#pl button,#pl input,.ph button{font:400 17px/1 Sniglet,sans-serif}
+.sk{position:absolute;z-index:-1;pointer-events:none}
+.key{position:relative;isolation:isolate;border:0;background:none;color:#3a2218;padding:0;margin:0;overflow:visible;min-height:0;text-shadow:0 1px 0 rgba(255,255,255,.75);white-space:nowrap}
+.key.on{color:#fff3d2;text-shadow:0 1px 0 rgba(60,8,2,.6)}
+.key:active{transform:translateY(2px);filter:brightness(.94)}
+@keyframes bl{50%{opacity:.45}}
+.pn{background:url(planets.webp);-webkit-mask:linear-gradient(90deg,#000 94%,#0000),linear-gradient(#000 92%,#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
+#nm,#nx b{white-space:nowrap}
+#nm{left:54px;top:50px;font-size:42px}#me{left:55px;top:98px;font-size:21px;color:#d5dcea}
+#tm{left:340px;width:360px;top:46px;font-size:112px;text-align:center}#tm i{display:inline-block;font-style:normal;width:.56em;text-align:center}#tm i.c{width:.3em}
+#tm.end{color:#ffb14a}
+#st{left:340px;width:360px;top:154px;text-align:center;font-size:20px;color:#d5dcea}
+#nx{right:54px;top:50px;text-align:right;font-size:18px;color:#d5dcea}#nx b{display:block;font-weight:400;font-size:30px;color:#fbf0d4;margin:5px 0 6px}
+#path b{position:absolute;width:36px;height:36px;margin:-18px;background-size:100%}
+#ship{width:112px;height:74px;margin:-40px 0 0 -56px;background-size:100%}
+#pt{width:200px;margin-left:-100px;text-align:center;font-size:22px}
+#hd{left:42px;top:370px;width:572px;height:36px;display:flex;gap:16px;align-items:center}#hd b{font-weight:400;font-size:23px;flex:1;text-align:center;overflow:hidden;white-space:nowrap}#hd .key{height:30px;min-width:32px;flex:none;padding:0 13px}
+#hd input{flex:1;text-align:center;height:34px;background:#fff6e0;color:#3a2218;border:0;border-radius:9px}
+#ls{left:36px;top:412px;width:584px;height:314px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8fa0b8 transparent;margin:0;padding:0;list-style:none}
+#ls li{position:relative;display:grid;grid-template-columns:26px 48px minmax(0,1fr) 54px 56px 56px 104px;align-items:center;height:39px;padding-right:24px;cursor:grab;touch-action:pan-y}
+#ls li.cur{color:#3a2218}
+#ls li{isolation:isolate}#ls li>:not(.sk){position:relative}#ls li.off{color:#8aa0ac}#ls li.off .nm{text-decoration:line-through}#ls li.off .pn{filter:grayscale(1) brightness(.7)}
+#ls li.drag{background:rgba(255,255,255,.16);border-radius:12px;cursor:grabbing}
+#ls li:not(.cur):hover{background:rgba(255,255,255,.07);border-radius:12px}
+#ls button{background:none;border:0;padding:0;height:37px;color:inherit;text-align:left}#ls .nm{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:21px}
+#ls .g{width:14px;height:14px;margin-left:8px;opacity:.6;background:radial-gradient(circle,currentColor 1.6px,transparent 2px) 0 0/7px 7px}
+#ls button.pn{background-image:url(planets.webp);width:40px;height:32px}#ls .e{color:#f5bd3c}#ls .cur .e{color:#b8351d}#ls .tc{font-size:16px;text-align:right}#ls .bad{color:#ff8a70}#ls .cur .bad{color:#c02a12}
+#ls input{width:112px;height:28px;background:#fff6e0;color:#3a2218;border:0;border-radius:7px;text-align:right;padding:0 6px}
+#tc{left:668px;top:378px;width:334px;font-size:45px;text-align:center;white-space:nowrap}#tc i{display:inline-block;font-style:normal;width:.6em;text-align:center}#tc i.c{width:.32em;opacity:.7}#tc.off{opacity:.5}
+#tl{left:668px;width:334px;top:425px;text-align:center;font-size:14px;color:#c9d6de}
+#pl #sun{cursor:pointer;border:0;background-color:transparent;padding:0}
+.ks{left:660px;width:350px;display:grid;gap:9px 11px}.ks .key{height:33px}
+#pl #play{left:902px;top:592px;width:120px;height:118px;border:0;background:url(p_play0.webp) 0 0/100%;padding:0}#pl #play[aria-pressed=true]{background-image:url(p_play1.webp)}
+#pl #play::after{content:"";position:absolute;left:46px;top:39px;border:solid transparent;border-width:19px 0 19px 32px;border-left-color:#fff3d2;filter:drop-shadow(0 2px 0 rgba(70,8,0,.5))}
+#pl #play[aria-pressed=true]::after{left:44px;top:43px;width:30px;height:30px;background:#fff3d2;border:0;border-radius:5px}
+#pl #sun{left:711px;top:662px;width:80px;height:80px;background-size:100%}
+#off{left:55px;width:300px;top:128px;font-size:17px;color:#ffb14a}
+#say{left:340px;width:360px;top:296px;text-align:center;font-size:20px;color:#ffd58a}
+/* quadro que abre no sol */
+#cfg{left:42px;top:412px;width:572px;height:314px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8fa0b8 transparent;font-size:18px;line-height:1.25}
+#cfg[hidden],#ls[hidden]{display:none}#cfg section{display:flex;align-items:center;gap:18px;min-height:42px;padding:4px 10px}#cfg section>span:first-child{width:70px;flex:none;color:#c9d6de}#cfg .key{height:30px;padding:0 13px;flex:none}
+#cfg .sw{width:58px;height:30px;border:3px solid transparent;border-radius:11px;padding:0}#cfg .sw[aria-pressed=true]{border-color:#fbf0d4}#cfg em{font-style:normal;color:#ffd58a;user-select:text;-webkit-user-select:text}#cfg small{font-size:15px;color:#c9d6de}
+#cfg .pd{display:grid;grid-template-columns:repeat(2,1fr);gap:9px 26px;flex:1}#cfg .pd div{display:flex;align-items:center;gap:12px}#cfg .pd span{flex:1;white-space:nowrap}
+.how{padding:18px 14px;font-size:20px;line-height:1.45;cursor:default!important;display:block!important;height:auto!important}.how b{font-weight:400;color:#ffd58a}
+#ls .e.no{opacity:.35;color:inherit}#ls li.mark::after{content:"";position:absolute;inset:2px 9px 3px 3px;border:3px solid #ffb14a;border-radius:13px;pointer-events:none}
+#pl #warn{left:246px;top:196px;width:592px;height:76px;display:grid;place-items:center;font-size:32px;overflow:hidden;animation:av 1s infinite}@keyframes av{50%{opacity:.78}}#pl #warn[hidden]{display:none}
+.lb{display:grid;grid-template-columns:44px minmax(0,1fr) 78px 56px 84px;align-items:center;width:100%;min-height:38px;border:0;background:none;padding:0 10px 0 4px;text-align:left;font-size:20px!important;border-radius:12px}.lb:hover:not(:disabled){background:rgba(255,255,255,.08)}
+.lb.sub{color:#b9c8d1;font-size:17px!important}.lb.sub .ln{padding-left:16px}.lb.in{color:#ffd58a}.lb .ln{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.lb .ck{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;justify-self:center;font-size:16px;border:2px solid #7d93a0}.lb.in .ck{background:#f5bd3c;border-color:#f5bd3c;color:#2a1a08}.lb:disabled .ck{visibility:hidden}.lb .lk,.lb .lp{color:#a9bbc6;font-size:16px}.lb .lp{text-align:right}

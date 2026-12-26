@@ -1,0 +1,40 @@
+name: Compilar para Mac
+on: [push, workflow_dispatch]
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        run: |
+          cmake -B build -G Xcode -DCOMPILAR_TESTES=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+          cmake --build build --config Release
+      - name: Testes do motor
+        run: |
+          "$(find "$PWD/build" -name SolarTestes -type f -path '*Release*' | head -1)"
+      - name: Show de mentira com o script de verdade
+        continue-on-error: true # toca em tempo real, e a maquina do GitHub as vezes engasga
+        run: |
+          cd Tests && python3 show.py "$(find "$GITHUB_WORKSPACE/build" -name SolarPalco -type f -path '*Release*' | head -1)"
+      - name: Assinar e criar instalador
+        run: |
+          OUT=build/Solar_artefacts/Release
+          codesign --force --deep -s - "$OUT/VST3/Solar.vst3"
+          codesign --force --deep -s - "$OUT/AU/Solar.component"
+          VERSAO="0.1.${{ github.run_number }}" ./instalador/criar-pkg.sh "$OUT" "Install Solar.pkg"
+      - name: Testar a instalacao
+        run: |
+          P=~/Library/Audio/Plug-Ins
+          for vez in 1 2; do
+            rm -rf "$P/VST3/Solar.vst3" "$P/Components/Solar.component"
+            installer -pkg "Install Solar.pkg" -target CurrentUserHomeDirectory
+            codesign --verify --deep --strict "$P/VST3/Solar.vst3"
+            codesign --verify --deep --strict "$P/Components/Solar.component"
+          done
+          test -f ~/Music/Ableton/"User Library/Remote Scripts/Solar/__init__.py"
+          killall -9 AudioComponentRegistrar || true
+          auval -v aufx Solr Gfar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Install-Solar
+          path: Install Solar.pkg

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Solar</title>
+    <!-- Instala so para o usuario atual, na pasta dele, sem pedir senha de administrador -->
+    <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <volume-check><allowed-os-versions><os-version min="11.0"/></allowed-os-versions></volume-check>
+    <choices-outline><line choice="plugin"/></choices-outline>
+    <choice id="plugin" title="Solar (VST3, AU and Ableton script)"><pkg-ref id="com.georgefaria.solar.pkg"/></choice>
+    <pkg-ref id="com.georgefaria.solar.pkg">componente.pkg</pkg-ref>
+</installer-gui-script>
