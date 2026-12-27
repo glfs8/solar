@@ -200,7 +200,7 @@ void Cerebro::command (const var& c, Quem who)
     else if (k == "mode") { runMode = a.toString() == "run"; changed (true); }
     else if (k == "src") { track = a.toString() != "gen"; changed (true); }
     else if (k == "ltc") { ltcOn = a; changed (true); }
-    else if (k == "pal") { pal = jlimit (0, 3, (int) a); changed(); }
+    else if (k == "pal") { pal = jlimit (0, 4, (int) a); changed(); }
     else if (k == "remote") { remOn = (bool) a; changed(); }
     else if (k == "learn") { learning = learning == a.toString() ? String() : a.toString(); midiWanted = learning.isNotEmpty() || ! pedal.empty(); changed(); }
     else if (k == "unlearn") { pedal.erase (a.toString()); midiWanted = ! pedal.empty(); changed(); }
@@ -340,7 +340,7 @@ void Cerebro::load (const String& text)
     }
     if (auto* a = d["shows"].getArray()) for (auto& s : *a) shows.add ({ s["n"].toString(), strs (s["o"]), strs (s["off"]), strs (s["go"]) });
     if (shows.isEmpty()) shows.add ({ "show 1", {}, {}, {} });
-    sh = jlimit (0, shows.size() - 1, (int) d["sh"]); fps = solar::FPS[(size_t) solar::fpsIndex (d["fps"].toString().toStdString())].id; runMode = d["mode"].toString() == "run"; ltcOn = d.getProperty ("ltc", true); track = d["src"].toString() != "gen"; pal = jlimit (0, 3, (int) d["pal"]);
+    sh = jlimit (0, shows.size() - 1, (int) d["sh"]); fps = solar::FPS[(size_t) solar::fpsIndex (d["fps"].toString().toStdString())].id; runMode = d["mode"].toString() == "run"; ltcOn = d.getProperty ("ltc", true); track = d["src"].toString() != "gen"; pal = jlimit (0, 4, (int) d["pal"]);
     if (auto* o = d["pedal"].getDynamicObject()) for (auto& p : o->getProperties()) pedal[p.name.toString()] = p.value.toString();
     midiWanted = ! pedal.empty(); if (d["remote"]["pin"].toString().length() == 4) pinCode = d["remote"]["pin"].toString(); remOn = (bool) d["remote"]["on"];
     lib.clear(); if (d["cues"].isArray()) readCues (d["cues"]); // sem o Live conectado, o LTC ja sai certo

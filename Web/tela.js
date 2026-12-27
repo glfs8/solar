@@ -52,7 +52,7 @@ function library(){const c=$('cfg'),y=c.scrollTop,f=find.trim().toLowerCase(),o=
  if(!rows.length){const e=el('p','ln',f?'nothing with that name':S.lib.length?'no locator has a duration in its name. switch to all and pick any of them.':'no locators in this project yet');e.style.padding='10px 14px';rows.push(e)}
  c.replaceChildren(...rows);c.scrollTop=y}
 /* ---- quadro do sol ---- */
-const PAL=[['serra fria','#5f8da3','#ee9a5c'],['barro','#d9704a','#f5c14e'],['menta','#a9cfae','#d1493f'],['carvão','#554b48','#e8ae3c']],KD=['note','cc','program'];
+const PAL=[['serra fria','#5f8da3','#ee9a5c'],['barro','#d9704a','#f5c14e'],['menta','#a9cfae','#d1493f'],['carvão','#554b48','#e8ae3c'],['espaço','#101015','#f4ecd6']],KD=['note','cc','program'];
 function config(){const c=$('cfg'),y=c.scrollTop,row=(n,...x)=>{const s=el('section');s.append(el('span','',n),...x);return s},R=S.remote||{};
  const pal=PAL.map((p,i)=>{const b=el('button','sw');b.style.background=`linear-gradient(120deg,${p[1]} 58%,${p[2]} 59%)`;b.title=p[0];b.setAttribute('aria-label',p[0]);b.setAttribute('aria-pressed',i===S.pal);b.onclick=()=>send('pal',i);return b});
  const info=el('span');if(R.on){info.append(el('em','',R.url||'starting'),`  pin `,el('em','',R.pin),el('br'),el('small','',R.n===1?'1 screen connected':`${R.n} screens connected`))}else info.append(el('small','','ipad and phone, on the same wifi'));
@@ -89,7 +89,7 @@ function frame(now){requestAnimationFrame(frame);if(!S)return;const g=S.songs[V.
  $('ship').style.left=x+'px';$('ship').style.top=y+3+(V.on&&!still?Math.sin(now/260)*2:0)+'px';$('pt').style.left=Math.max(260,Math.min(790,x))+'px';$('pt').style.top=y+37+'px';
  digits($('tc'),V.tc||'00:00:00:00');$('tc').classList.toggle('off',!V.on||!S.ltc);$('tc').classList.toggle('miss',S.src==='track'&&!!V.on&&!V.sig);set($('tl'),!S.ltc?'ltc off':S.src==='track'?(V.sig?'reading ltc from the track':V.on?'no ltc coming in':'ltc stopped'):V.on?(V.extra?'ltc running past the loop':'sending ltc'):'ltc stopped')}
 const fit=()=>{$('pl').style.transform=`scale(${Math.min(innerWidth/1040,innerHeight/760)})`};addEventListener('resize',fit);fit();
-const onDoc=d=>{const p=S&&S.pal;S=unpack(d);S.remote=S.remote||{};S.pedal=S.pedal||{};if(p!==S.pal)$('pl').style.backgroundImage=`url(panel${S.pal}.webp)`;lastP='';S.lib=S.lib||[];if(!dg&&!editing&&!naming)(lib&&document.activeElement&&document.activeElement.closest('#hd'))?library():list()},onSt=v=>V=v;
+const onDoc=d=>{const p=S&&S.pal;S=unpack(d);S.remote=S.remote||{};S.pedal=S.pedal||{};if(p!==S.pal){$('pl').style.backgroundImage=`url(panel${S.pal}.webp)`;document.body.style.background=S.pal===4?'#000':''}lastP='';S.lib=S.lib||[];if(!dg&&!editing&&!naming)(lib&&document.activeElement&&document.activeElement.closest('#hd'))?library():list()},onSt=v=>V=v;
 const J2=x=>typeof x==='string'?JSON.parse(x):x;
 if(J){J.addEventListener('doc',d=>onDoc(J2(d)));J.addEventListener('st',d=>onSt(J2(d)));send('hello')}else{const q=new EventSource('/events');q.addEventListener('doc',e=>onDoc({...JSON.parse(e.data),lib:S?S.lib:[]}));q.addEventListener('st',e=>onSt(JSON.parse(e.data)))}
 window._doc=onDoc;document.addEventListener('contextmenu',e=>e.preventDefault());requestAnimationFrame(frame);document.fonts.ready.then(()=>{$('nm')._t=$('nx')._k=0});
