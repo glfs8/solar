@@ -1,4 +1,4 @@
-"""Solar para o Ableton Live 11 e 12. Le os locators e executa o que o plugin pede.
+"""Lunar para o Ableton Live 11 e 12. Le os locators e executa o que o plugin pede.
 So conversa com o proprio computador (127.0.0.1)."""
 import json
 import socket
@@ -11,7 +11,7 @@ PAGE = 30  # o macOS limita o tamanho de cada pacote
 ONE_BAR, NOW = 4, 0  # Song.clip_trigger_quantization
 
 
-class Solar(ControlSurface):
+class Lunar(ControlSurface):
     def __init__(self, c_instance):
         ControlSurface.__init__(self, c_instance)
         self._cues, self._ver, self._n, self._undo_q, self._bye = [], 0, 0, None, False
@@ -20,11 +20,11 @@ class Solar(ControlSurface):
         try:
             self._sock.bind(("127.0.0.1", HERE))
         except OSError as e:
-            self.log_message("Solar: porta ocupada, %s" % e)
-            self.show_message("Solar: choose it in one control surface slot only")
+            self.log_message("Lunar: porta ocupada, %s" % e)
+            self.show_message("Lunar: choose it in one control surface slot only")
         self._timer = Live.Base.Timer(callback=self._tick, interval=10, repeat=True)
         self._timer.start()
-        self.log_message("Solar pronto")
+        self.log_message("Lunar pronto")
 
     def disconnect(self):
         self._bye = True
@@ -46,7 +46,7 @@ class Solar(ControlSurface):
                 try:
                     self._do(json.loads(data.decode("utf-8")))
                 except Exception as e:  # um pedido ruim nao pode parar o show
-                    self.log_message("Solar: %r em %r" % (e, data))
+                    self.log_message("Lunar: %r em %r" % (e, data))
             if self._undo_q is not None:
                 self._undo_q[1] -= 1
                 if self._undo_q[1] <= 0:
@@ -57,7 +57,7 @@ class Solar(ControlSurface):
             if self._n % 5 == 0:
                 self._state()
         except Exception as e:
-            self.log_message("Solar: %r" % e)
+            self.log_message("Lunar: %r" % e)
 
     def _send(self, msg):
         try:
@@ -126,4 +126,4 @@ class Solar(ControlSurface):
 
 
 def create_instance(c_instance):
-    return Solar(c_instance)
+    return Lunar(c_instance)

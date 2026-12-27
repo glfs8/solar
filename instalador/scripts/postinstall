@@ -1,0 +1,11 @@
+#!/bin/bash
+# O plugin se chamava Solar. Tira a versao antiga, senao os dois brigam pela mesma conexao com o Live.
+# So apaga o que e reconhecidamente dele.
+P="$HOME/Library/Audio/Plug-Ins"
+for f in "$P/VST3/Solar.vst3" "$P/Components/Solar.component"; do
+    id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$f/Contents/Info.plist" 2>/dev/null)"
+    [ "$id" = "com.georgefaria.solar" ] && rm -rf "$f"
+done
+S="$HOME/Music/Ableton/User Library/Remote Scripts/Solar"
+grep -q "47831" "$S/__init__.py" 2>/dev/null && rm -rf "$S"
+exit 0

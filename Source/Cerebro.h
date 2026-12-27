@@ -9,13 +9,13 @@ class Cerebro : private juce::Thread
 public:
     enum Quem { publico, remoto, dono };
     struct Parte { juce::String n; double b = 0; };
-    struct Musica { juce::String id, n, key; double beat0 = 0, limit = 1e12, endMark = -1; double dur = 0; bool timed = true; std::vector<Parte> parts, notes; std::shared_ptr<solar::Andamento> memo; };
+    struct Musica { juce::String id, n, key; double beat0 = 0, limit = 1e12, endMark = -1; double dur = 0; bool timed = true; std::vector<Parte> parts, notes; std::shared_ptr<lunar::Andamento> memo; };
 
     Cerebro();
     ~Cerebro() override;
 
     void prepare (double sr) { relogio.prepare (sr); }
-    void process (const solar::Relogio::Host&, float* out, int n); // thread de audio
+    void process (const lunar::Relogio::Host&, float* out, int n); // thread de audio
 
     void command (const juce::var& list, Quem);    // de qualquer thread
     void midi (int kind, int ch, int num);         // aperto de pedal ou nota
@@ -31,7 +31,7 @@ public:
     void load (const juce::String&);
     static juce::Array<juce::var> parseDur (const juce::String&);
 
-    solar::Relogio relogio;
+    lunar::Relogio relogio;
 
     // LTC gravado que chega de outra track. Escrito pela thread de audio.
     struct Fita { std::atomic<juce::int64> tc { 0 }; std::atomic<const char*> fps { "" }; std::atomic<bool> ok { false }; } fita;
@@ -74,7 +74,7 @@ private:
     juce::StringArray bad;
     juce::Array<juce::var> cues; int cueVer = -1, cuePartVer = -1; juce::Array<juce::var> cueBuf;
     std::map<juce::String, juce::String> tcs; std::map<juce::String, int> planet;
-    std::map<juce::String, std::shared_ptr<solar::Andamento>> memos;
+    std::map<juce::String, std::shared_ptr<lunar::Andamento>> memos;
     juce::Array<Show> shows; int sh = 0;
     juce::String fps { "25" }, pinCode, url;
     bool runMode = false, ltcOn = true; int pal = 0, clients = 0;
@@ -88,5 +88,5 @@ private:
     juce::String cur, started, marked, goingTo; int loop = -1, leaving = -1, cue = -1, laps0 = 0, laps = 0, seenJumps = 0; bool cueSent = false, endSent = false, wasOn = false; double cueBeat = 0;
 
     std::atomic<int> ver { 1 };
-    juce::SpinLock tableLock; std::shared_ptr<solar::Tabela> table, inUse; std::vector<std::shared_ptr<solar::Tabela>> old;
+    juce::SpinLock tableLock; std::shared_ptr<lunar::Tabela> table, inUse; std::vector<std::shared_ptr<lunar::Tabela>> old;
 };

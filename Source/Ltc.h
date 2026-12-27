@@ -8,7 +8,7 @@
 #include <utility>
 
 // Timecode linear (SMPTE 12M), derivado da posicao em segundos. Nao depende do JUCE.
-namespace solar
+namespace lunar
 {
 struct Fps { const char* id; double rate; int n; bool df; };
 inline const std::array<Fps, 5> FPS {{ { "24", 24, 24, false }, { "25", 25, 25, false }, { "29.97df", 30000.0 / 1001, 30, true }, { "29.97", 30000.0 / 1001, 30, false }, { "30", 30, 30, false } }};

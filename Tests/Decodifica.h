@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 // Le o audio do LTC como um equipamento leria: pelo tempo entre as trocas de lado
-struct Lido { solar::Tc tc; bool df; size_t at; };
+struct Lido { lunar::Tc tc; bool df; size_t at; };
 inline std::vector<Lido> decodifica (const std::vector<float>& x, double fs, double rate)
 {
     std::vector<size_t> e; for (size_t i = 1; i < x.size(); ++i) if (x[i] != 0 && x[i - 1] != 0 && (x[i] > 0) != (x[i - 1] > 0)) e.push_back (i);

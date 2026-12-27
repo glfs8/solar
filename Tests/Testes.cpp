@@ -1,7 +1,7 @@
 #include "../Source/PluginProcessor.h"
 #include "Decodifica.h"
 #include <iostream>
-using namespace solar;
+using namespace lunar;
 static int bad = 0;
 static void ok (bool c, const std::string& n) { std::cout << (c ? "ok     " : "FALHOU ") << n << "\n"; if (! c) ++bad; }
 
@@ -46,7 +46,7 @@ int main()
     }
     {
         auto p = Cerebro::parseDur ("AC / DC / 3:42 / F#m"); ok (p.size() == 3 && p[0] == "AC / DC" && (double) p[1] == 222 && p[2] == "F#m", "nome com barra"); ok (Cerebro::parseDur ("refrao").isEmpty() && Cerebro::parseDur ("Nome / Dm").isEmpty(), "parte e nome sem duracao");
-        SolarProcessor x; juce::MemoryBlock m; x.cerebro.command (juce::JSON::fromString ("[\"fps\",\"30\"]"), Cerebro::dono); x.cerebro.command (juce::JSON::fromString ("[\"pal\",2]"), Cerebro::remoto); x.getStateInformation (m); SolarProcessor y; y.setStateInformation (m.getData(), (int) m.getSize());
+        LunarProcessor x; juce::MemoryBlock m; x.cerebro.command (juce::JSON::fromString ("[\"fps\",\"30\"]"), Cerebro::dono); x.cerebro.command (juce::JSON::fromString ("[\"pal\",2]"), Cerebro::remoto); x.getStateInformation (m); LunarProcessor y; y.setStateInformation (m.getData(), (int) m.getSize());
         const auto d = juce::JSON::fromString (y.cerebro.doc (true)); ok (d["fps"] == "30", "guarda no projeto"); ok ((int) d["pal"] == 0, "remoto nao muda ajuste"); ok (! y.cerebro.doc (false).contains ("\"pin\""), "pin nao vai pra rede");
     }
     for (double sr : { 44100.0, 48000.0, 96000.0 }) for (int f = 0; f < 5; ++f) // gravacao ruim: baixa, invertida, abafada, com chiado e fora do zero

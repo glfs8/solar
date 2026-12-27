@@ -3,10 +3,10 @@
 using namespace juce;
 
 // A tela e a pagina de Web/, rodando no navegador que ja vem no Mac
-class SolarEditor : public AudioProcessorEditor, private Timer
+class LunarEditor : public AudioProcessorEditor, private Timer
 {
 public:
-    explicit SolarEditor (SolarProcessor& p) : AudioProcessorEditor (p), proc (p), web (options (this))
+    explicit LunarEditor (LunarProcessor& p) : AudioProcessorEditor (p), proc (p), web (options (this))
     {
         addAndMakeVisible (web); web.goToURL (WebBrowserComponent::getResourceProviderRoot());
         setResizable (true, true); getConstrainer()->setFixedAspectRatio (1040.0 / 760); getConstrainer()->setSizeLimits (624, 456, 1664, 1216);
@@ -15,7 +15,7 @@ public:
     void resized() override { web.setBounds (getLocalBounds()); if (ready) proc.width = getWidth(); }
     void paint (Graphics& g) override { g.fillAll (Colour (0xff22160f)); }
 private:
-    static WebBrowserComponent::Options options (SolarEditor* e)
+    static WebBrowserComponent::Options options (LunarEditor* e)
     {
         return WebBrowserComponent::Options().withNativeIntegrationEnabled().withKeepPageLoadedWhenBrowserIsHidden()
             .withEventListener ("cmd", [e] (var t) { const auto v = JSON::fromString (t.toString()); if (v.isArray() && v[0].toString() == "hello") e->sent = -1; else e->proc.cerebro.command (v, Cerebro::dono); })
@@ -30,6 +30,6 @@ private:
         const int v = proc.cerebro.docVersion(); if (v != sent) { sent = v; web.emitEventIfBrowserIsVisible ("doc", proc.cerebro.doc (true)); }
         web.emitEventIfBrowserIsVisible ("st", proc.cerebro.state());
     }
-    SolarProcessor& proc; WebBrowserComponent web; int sent = -1; bool ready = false;
+    LunarProcessor& proc; WebBrowserComponent web; int sent = -1; bool ready = false;
 };
-AudioProcessorEditor* SolarProcessor::createEditor() { return new SolarEditor (*this); }
+AudioProcessorEditor* LunarProcessor::createEditor() { return new LunarEditor (*this); }

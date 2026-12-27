@@ -1,4 +1,4 @@
-"""Finge ser o Ableton: roda o script de verdade (Live/Solar) contra o Palco."""
+"""Finge ser o Ableton: roda o script de verdade (Live/Lunar) contra o Palco."""
 import json, os, socket, sys, threading, time, types
 C = socket.create_connection(("127.0.0.1", 47899)); F = C.makefile("rw"); L = threading.Lock()
 def ask(x):
@@ -34,9 +34,9 @@ class CS:
     def disconnect(s): pass
 live = types.ModuleType("Live"); live.Base = types.SimpleNamespace(Timer=Timer); sys.modules["Live"] = live
 fw = types.ModuleType("_Framework"); cs = types.ModuleType("_Framework.ControlSurface"); cs.ControlSurface = CS; sys.modules["_Framework"] = fw; sys.modules["_Framework.ControlSurface"] = cs
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Live")); import Solar
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Live")); import Lunar
 def liga(cues):
-    SONG.cue_points = [Cue(t, n) for t, n in cues]; s = Solar.create_instance(None); parar = threading.Event()
+    SONG.cue_points = [Cue(t, n) for t, n in cues]; s = Lunar.create_instance(None); parar = threading.Event()
     def roda():
         while not parar.is_set():
             for t in Timer.all:

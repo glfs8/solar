@@ -11,7 +11,7 @@ struct Toca : AudioPlayHead
 };
 int main (int argc, char** argv)
 {
-    ScopedJuceInitialiser_GUI gui; SolarProcessor x; Toca t; x.setPlayHead (&t); x.setRateAndBufferSizeDetails (48000, 256); std::atomic<int> tape { 0 }; solar::Ltc rolo; rolo.start (solar::Tc::parse ("10:00:00:00"), 1); x.prepareToPlay (48000, 256); std::atomic<bool> quit { false }; std::vector<float> rec; rec.reserve (48000 * 400);
+    ScopedJuceInitialiser_GUI gui; LunarProcessor x; Toca t; x.setPlayHead (&t); x.setRateAndBufferSizeDetails (48000, 256); std::atomic<int> tape { 0 }; lunar::Ltc rolo; rolo.start (lunar::Tc::parse ("10:00:00:00"), 1); x.prepareToPlay (48000, 256); std::atomic<bool> quit { false }; std::vector<float> rec; rec.reserve (48000 * 400);
     std::thread audio ([&]
     {
         auto next = std::chrono::steady_clock::now(); AudioBuffer<float> b (4, 256); MidiBuffer m;

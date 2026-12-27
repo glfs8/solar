@@ -1,4 +1,4 @@
-"""Um show inteiro no palco de mentira. Uso: python3 show.py <SolarPalco>"""
+"""Um show inteiro no palco de mentira. Uso: python3 show.py <LunarPalco>"""
 import subprocess, sys, time
 P = subprocess.Popen([sys.argv[1], "ltc.f32"]); time.sleep(1.2)
 from live_falso import *

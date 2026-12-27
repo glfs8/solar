@@ -5,7 +5,7 @@
 #include <vector>
 
 // Parte que roda na thread de audio: acompanha o Live e gera o LTC.
-namespace solar
+namespace lunar
 {
 // Duracao medida de cada batida da musica. Serve pra LTC continuar certo ao entrar no meio
 // de uma musica que muda de andamento, depois que ela ja tocou uma vez.

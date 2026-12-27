@@ -15,7 +15,7 @@ bool Pagina::get (const String& path, const char*& data, int& size, String& mime
 
 struct Remoto::Cliente : Thread
 {
-    Cliente (Remoto& r, StreamingSocket* s) : Thread ("Solar cliente"), owner (r), sock (s) { startThread(); }
+    Cliente (Remoto& r, StreamingSocket* s) : Thread ("Lunar cliente"), owner (r), sock (s) { startThread(); }
     ~Cliente() override { signalThreadShouldExit(); sock->close(); stopThread (3000); }
     bool send (const void* d, int n) { auto* p = static_cast<const char*> (d); while (n > 0 && ! threadShouldExit()) { const int r = sock->waitUntilReady (false, 2000); if (r != 1) return false; const int k = sock->write (p, jmin (n, 16384)); if (k <= 0) return false; p += k; n -= k; } return n == 0; }
     bool send (const String& s) { return send (s.toRawUTF8(), (int) s.getNumBytesAsUTF8()); }
@@ -52,7 +52,7 @@ struct Remoto::Cliente : Thread
     Remoto& owner; std::unique_ptr<StreamingSocket> sock; std::atomic<bool> live { false };
 };
 
-Remoto::Remoto (Cerebro& c) : Thread ("Solar rede"), cerebro (c) { startThread(); }
+Remoto::Remoto (Cerebro& c) : Thread ("Lunar rede"), cerebro (c) { startThread(); }
 Remoto::~Remoto() { signalThreadShouldExit(); stopThread (4000); clients.clear(); }
 
 bool Remoto::allow (const String& ip, const String& pin)

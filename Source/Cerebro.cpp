@@ -7,10 +7,10 @@ uint32 now() { return Time::getMillisecondCounter(); }
 var arr (const StringArray& s) { Array<var> a; for (auto& x : s) a.add (x); return a; }
 StringArray strs (const var& v) { StringArray s; if (auto* a = v.getArray()) for (auto& x : *a) s.add (x.toString()); return s; }
 var obj (std::initializer_list<std::pair<const char*, var>> l) { auto* o = new DynamicObject(); var v (o); for (auto& p : l) o->setProperty (p.first, p.second); return v; }
-bool validTc (const String& t) { if (t.length() != 11) return false; auto c = solar::Tc::parse (t.toStdString()); return c.h >= 0 && c.h < 24 && c.m >= 0 && c.m < 60 && c.s >= 0 && c.s < 60 && c.f >= 0 && c.f < 30 && String (c.str()) == t; }
+bool validTc (const String& t) { if (t.length() != 11) return false; auto c = lunar::Tc::parse (t.toStdString()); return c.h >= 0 && c.h < 24 && c.m >= 0 && c.m < 60 && c.s >= 0 && c.s < 60 && c.f >= 0 && c.f < 30 && String (c.str()) == t; }
 }
 
-Cerebro::Cerebro() : Thread ("Solar"), sock (false)
+Cerebro::Cerebro() : Thread ("Lunar"), sock (false)
 {
     pinCode = String (Random::getSystemRandom().nextInt (9000) + 1000);
     shows.add ({ "show 1", {}, {}, {} });
@@ -18,7 +18,7 @@ Cerebro::Cerebro() : Thread ("Solar"), sock (false)
 }
 Cerebro::~Cerebro() { signalThreadShouldExit(); sock.shutdown(); stopThread (2000); }
 
-void Cerebro::process (const solar::Relogio::Host& h, float* out, int n)
+void Cerebro::process (const lunar::Relogio::Host& h, float* out, int n)
 {
     { const SpinLock::ScopedTryLockType l (tableLock); if (l.isLocked()) inUse = table; } // se a troca cair neste instante, segue com a anterior
     relogio.process (inUse.get(), h, out, n);
@@ -26,9 +26,9 @@ void Cerebro::process (const solar::Relogio::Host& h, float* out, int n)
 
 void Cerebro::rebuildTable()
 {
-    auto t = std::make_shared<solar::Tabela>(); static std::atomic<int> id { 0 }; t->ver = ++id;
-    for (auto& m : songs) t->rows.push_back ({ m.beat0, solar::Tc::parse (tcs[m.id].toStdString()), m.memo });
-    t->fps = solar::fpsIndex (fps.toStdString()); t->on = ltcOn && ! track; t->run = runMode; ltcOut = ltcOn;
+    auto t = std::make_shared<lunar::Tabela>(); static std::atomic<int> id { 0 }; t->ver = ++id;
+    for (auto& m : songs) t->rows.push_back ({ m.beat0, lunar::Tc::parse (tcs[m.id].toStdString()), m.memo });
+    t->fps = lunar::fpsIndex (fps.toStdString()); t->on = ltcOn && ! track; t->run = runMode; ltcOut = ltcOn;
     if (table) old.push_back (table); // quem solta a memoria e esta thread, nunca a de audio
     if (old.size() > 16) old.erase (old.begin());
     const SpinLock::ScopedLockType l (tableLock); table = t;
@@ -67,7 +67,7 @@ void Cerebro::parse()
 {
     std::vector<Musica> s; lib.clear(); bad.clear(); picked.clear(); std::map<String, int> seen, raw;
     for (auto& w : shows) for (auto& i : w.o) if (i.startsWithChar ('@')) picked.addIfNotAlreadyThere (i);
-    auto song = [&] (Musica m) { if (! s.empty()) s.back().limit = m.beat0; auto& w = memos[m.id]; if (! w) w = std::make_shared<solar::Andamento>(); m.memo = w; s.push_back (std::move (m)); };
+    auto song = [&] (Musica m) { if (! s.empty()) s.back().limit = m.beat0; auto& w = memos[m.id]; if (! w) w = std::make_shared<lunar::Andamento>(); m.memo = w; s.push_back (std::move (m)); };
     for (auto& c : cues)
     {
         const double b = c[0]; const auto name = c[1].toString().trim(); const auto l = name.toLowerCase(); const auto p = parseDur (name); Item it; it.b = b; it.n = name;
@@ -196,7 +196,7 @@ void Cerebro::command (const var& c, Quem who)
         auto was = picked; was.sort (false); now_.sort (false); if (was != now_) parse(); else changed (true);
         if (! active().contains (marked)) marked.clear();
     }
-    else if (k == "fps") { fps = solar::FPS[(size_t) solar::fpsIndex (a.toString().toStdString())].id; changed (true); }
+    else if (k == "fps") { fps = lunar::FPS[(size_t) lunar::fpsIndex (a.toString().toStdString())].id; changed (true); }
     else if (k == "mode") { runMode = a.toString() == "run"; changed (true); }
     else if (k == "src") { track = a.toString() != "gen"; changed (true); }
     else if (k == "ltc") { ltcOn = a; changed (true); }
@@ -286,13 +286,13 @@ String Cerebro::state() const
         for (auto& n : m->notes) if (const double t = (n.b - (p - m->beat0)) * 60 / bpm; t < 10 && t > -5) { o->setProperty ("note", obj ({ { "n", n.n }, { "s", t } })); break; }
         if (on && loop < 0 && m->limit < 1e11 && ! show().go.contains (cur)) // a timeline vai trazer uma que nao e a vez
             if (const double t = (m->limit - p) * 60 / bpm; t < 10) { auto* w = at (m->limit); auto* x = expected(); if (w && w != x) o->setProperty ("wrong", obj ({ { "n", w->n }, { "s", t } })); }
-        const auto& r = solar::FPS[(size_t) solar::fpsIndex (fps.toStdString())]; auto i = tcs.find (m->id);
-        const auto a = solar::Tc::parse (i == tcs.end() ? "01:00:00:00" : i->second.toStdString()); const double s = on ? relogio.tcSec.load() : (p - m->beat0) * 60 / bpm;
-        o->setProperty ("tc", String (solar::Tc::from (a.frames (r) + (int64_t) std::floor (s * r.rate + 1e-6), r).str())); o->setProperty ("extra", ! track && on && relogio.tcSec - relogio.posSec > .01);
+        const auto& r = lunar::FPS[(size_t) lunar::fpsIndex (fps.toStdString())]; auto i = tcs.find (m->id);
+        const auto a = lunar::Tc::parse (i == tcs.end() ? "01:00:00:00" : i->second.toStdString()); const double s = on ? relogio.tcSec.load() : (p - m->beat0) * 60 / bpm;
+        o->setProperty ("tc", String (lunar::Tc::from (a.frames (r) + (int64_t) std::floor (s * r.rate + 1e-6), r).str())); o->setProperty ("extra", ! track && on && relogio.tcSec - relogio.posSec > .01);
     }
     if (track)
     {
-        const auto t = fita.tc.load(); o->setProperty ("tc", String (solar::Tc { (int) (t >> 24 & 255), (int) (t >> 16 & 255), (int) (t >> 8 & 255), (int) (t & 255) }.str()));
+        const auto t = fita.tc.load(); o->setProperty ("tc", String (lunar::Tc { (int) (t >> 24 & 255), (int) (t >> 16 & 255), (int) (t >> 8 & 255), (int) (t & 255) }.str()));
         o->setProperty ("sig", fita.ok.load()); o->setProperty ("infps", String (fita.fps.load()));
     }
     return JSON::toString (v, true);
@@ -321,7 +321,7 @@ String Cerebro::save() const
     auto* mm = new DynamicObject(); var mv (mm);
     for (auto& p : memos)
     {
-        if (! p.second) continue; int n = solar::Andamento::MAX; while (n > 0 && p.second->beat[(size_t) n - 1].load() <= 0) --n; if (n == 0) continue;
+        if (! p.second) continue; int n = lunar::Andamento::MAX; while (n > 0 && p.second->beat[(size_t) n - 1].load() <= 0) --n; if (n == 0) continue;
         MemoryOutputStream s; for (int i = 0; i < n; ++i) s.writeFloat (p.second->beat[(size_t) i].load()); mm->setProperty (p.first, Base64::toBase64 (s.getData(), s.getDataSize()));
     }
     auto* pl = new DynamicObject(); var plv (pl); for (auto& p : planet) if (p.first.isNotEmpty()) pl->setProperty (p.first, p.second);
@@ -336,11 +336,11 @@ void Cerebro::load (const String& text)
     if (auto* o = d["memo"].getDynamicObject()) for (auto& p : o->getProperties())
     {
         MemoryOutputStream s; if (! Base64::convertFromBase64 (s, p.value.toString())) continue; MemoryInputStream in (s.getData(), s.getDataSize(), false);
-        auto w = std::make_shared<solar::Andamento>(); for (int i = 0; i < solar::Andamento::MAX && in.getNumBytesRemaining() >= 4; ++i) w->beat[(size_t) i] = in.readFloat(); memos[p.name.toString()] = w;
+        auto w = std::make_shared<lunar::Andamento>(); for (int i = 0; i < lunar::Andamento::MAX && in.getNumBytesRemaining() >= 4; ++i) w->beat[(size_t) i] = in.readFloat(); memos[p.name.toString()] = w;
     }
     if (auto* a = d["shows"].getArray()) for (auto& s : *a) shows.add ({ s["n"].toString(), strs (s["o"]), strs (s["off"]), strs (s["go"]) });
     if (shows.isEmpty()) shows.add ({ "show 1", {}, {}, {} });
-    sh = jlimit (0, shows.size() - 1, (int) d["sh"]); fps = solar::FPS[(size_t) solar::fpsIndex (d["fps"].toString().toStdString())].id; runMode = d["mode"].toString() == "run"; ltcOn = d.getProperty ("ltc", true); track = d["src"].toString() != "gen"; pal = jlimit (0, 4, (int) d["pal"]);
+    sh = jlimit (0, shows.size() - 1, (int) d["sh"]); fps = lunar::FPS[(size_t) lunar::fpsIndex (d["fps"].toString().toStdString())].id; runMode = d["mode"].toString() == "run"; ltcOn = d.getProperty ("ltc", true); track = d["src"].toString() != "gen"; pal = jlimit (0, 4, (int) d["pal"]);
     if (auto* o = d["pedal"].getDynamicObject()) for (auto& p : o->getProperties()) pedal[p.name.toString()] = p.value.toString();
     midiWanted = ! pedal.empty(); if (d["remote"]["pin"].toString().length() == 4) pinCode = d["remote"]["pin"].toString(); remOn = (bool) d["remote"]["on"];
     lib.clear(); if (d["cues"].isArray()) readCues (d["cues"]); // sem o Live conectado, o LTC ja sai certo

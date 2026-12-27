@@ -1,4 +1,4 @@
-"""Abre as duas telas num navegador, com o motor de verdade atras. Uso: python3 tela.py <SolarPalco> <pasta das fotos>"""
+"""Abre as duas telas num navegador, com o motor de verdade atras. Uso: python3 tela.py <LunarPalco> <pasta das fotos>"""
 import asyncio, subprocess, sys, time, json
 P = subprocess.Popen([sys.argv[1]]); time.sleep(1.2); OUT = sys.argv[2]
 from live_falso import *

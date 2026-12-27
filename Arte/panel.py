@@ -50,11 +50,11 @@ def panel(n,c):
         feitas=[]
         for i in range(700):
             x,y=r.uniform(20,1020),r.uniform(16,744);dentro=any(a-9<x<a+w+9 and b-9<y<b+h+9 for a,b,w,h in(WIN,LIST,LTC))
-            if dentro or (656<x<892 and y>648) or not livre(x,y,7):continue
+            if dentro or (656<x<894 and y>648) or not livre(x,y,7):continue
             q=r.rand();borda=not(22<x<1018 and 18<y<742)
             if q<.3 and not borda and x>650:estrela(s,x,y,r.uniform(4.5,9),cols[r.randint(5)],20,r.uniform(-.3,.3))
             else:s.ball(x,y,20.3 if not borda else 26,r.choice([1,1.5,2.1],p=[.45,.35,.2]),cols[r.randint(5)])
-    k=s.k;im=Image.new('L',(s.W,s.Hh));dr=ImageDraw.Draw(im);f=ImageFont.truetype('sniglet.ttf',int(82*k));by=int(724*k);dr.text((int(668*k),by),'S',font=f,fill=255,anchor='ls',stroke_width=int(2*k),stroke_fill=255);dr.text((int(786*k),by),'lar',font=f,fill=255,anchor='ls',stroke_width=int(2*k),stroke_fill=255)
+    k=s.k;im=Image.new('L',(s.W,s.Hh));dr=ImageDraw.Draw(im);f=ImageFont.truetype('sniglet.ttf',int(82*k));by=int(724*k);dr.text((int(666*k),by),'Lun',font=f,fill=255,anchor='ls',stroke_width=int(2*k),stroke_fill=255);dr.text((int(851*k),by),'r',font=f,fill=255,anchor='ls',stroke_width=int(2*k),stroke_fill=255)
     a=gaussian_filter(np.asarray(im,np.float32),1.6*k)>118;dt=distance_transform_edt(a)/k;R=9;t=np.clip(1-dt/R,0,1);z=20+gaussian_filter(R*np.sqrt(1-t*t),.7*k)*1.25;s.put((slice(None),slice(None)),z.astype(np.float32),lin(lg),a)
     s.out(f'panel{n}.webp',ss=2,bump=.07 if n==PRETA else .2,cell=15,q=86)
 if __name__=='__main__':
