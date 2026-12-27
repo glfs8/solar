@@ -12,6 +12,7 @@ def ate(f, t=8, n=""):
         if f(v): return v
         time.sleep(.02)
     print("   tempo esgotado:", n, st()); return st()
+own("src", "gen")
 # 120 bpm: 4 batidas = 2 s. Na timeline: um, dois, tres, vinheta. A ordem do show e outra.
 CUES = [(0, "Um / 0:12 / Am"), (8, "refrao"), (12, "! troca de violao"), (16, "ponte"), (32, "Dois / 0:08 / C"), (40, "final"), (64, "Tres / 0:10 / F#m"), (72, "solo"), (84, "end"), (96, "Vinheta"), (120, "Sem Duracao / Dm")]
 s, parar = liga(CUES); v = ate(lambda v: v["link"] and v["cur"] == "um", n="ligar"); d = doc()
@@ -27,10 +28,16 @@ own("press", "loop"); v = ate(lambda v: v["beat"] > 8.3, n="sair"); ok(v["leavin
 own("part", 2); a = st(); own("part", 2); time.sleep(.05); ok(a["cue"] == 2 and st()["cue"] == -1, "marca e desmarca a parte"); own("part", 2); v = ate(lambda v: v["part"] == 2 and v["beat"] >= 16, n="parte"); ok(v["beat"] < 16.6, "vai pra parte no compasso"); time.sleep(.9); ok(ask("get").split()[6] == "4", "devolve a quantizacao do Live")
 v = ate(lambda v: v["beat"] > 24.2 or v["cur"] != "um"); ok(v["on"] and v["cur"] == "um", "passa do fim e nao para sozinho"); ok(v.get("wrong", {}).get("n") == "Dois", "avisa que a errada vem ai: %s" % v.get("wrong"))
 v = ate(lambda v: v["cur"] == "dois"); ok(v["on"] and v["tc"].startswith("02:00:00") and v["next"] == "tres", "segue a timeline, ltc da que entrou, e a vez continua sendo da tres"); own("press", "play"); v = ate(lambda v: not v["on"], 2); time.sleep(.4); v = st(); ok(not v["on"] and v["cur"] == "um" and abs(v["beat"]) < .01, "um toque para, e volta pro comeco da que era a vez")
-own("press", "play"); ate(lambda v: v["on"]); own("press", "go:dois"); time.sleep(.3); own("press", "stop"); time.sleep(.5); v = st(); ok(v["cur"] == "dois" and not v["on"] and v["marked"] == "", "marcou, parou: espera na marcada"); own("press", "stop"); time.sleep(.3); ok(not st()["on"] and st()["cur"] == "dois", "stop com o som parado nao faz nada")
+own("press", "play"); ate(lambda v: v["on"]); own("press", "go:dois"); time.sleep(.3); own("press", "stop"); time.sleep(.5); v = st(); ok(v["cur"] == "dois" and not v["on"] and v["marked"] == "", "marcou, parou: espera na marcada"); own("press", "play"); ate(lambda v: v["on"]); own("press", "go:um"); time.sleep(.2); SONG.stop_playing(); time.sleep(.6); v = st(); ok(v["cur"] == "um" and not v["on"] and v["marked"] == "", "parou pelo proprio Ableton: vai pra marcada tambem"); own("press", "go:dois"); time.sleep(.4)
+own("press", "stop"); time.sleep(.3); ok(not st()["on"] and st()["cur"] == "dois", "stop com o som parado nao faz nada")
 poe(["um", "tres", "dois"], ["um"]); own("press", "go:um"); time.sleep(.4); own("press", "play"); ate(lambda v: v["on"]); t0 = time.time(); v = ate(lambda v: v["cur"] != "um", 14); ok(v["cur"] == "tres" and v["on"] and v["tc"].startswith("07:00:00"), "com go, emenda fora da ordem da timeline em %.2f s (12 no nome)" % (time.time() - t0)); own("press", "stop"); time.sleep(.5); ok(st()["cur"] == "tres" and abs(st()["beat"]) < .01, "parou no meio: comeco da mesma")
 own("learn", "play"); ask("midi 1 20"); own("learn", "stop"); ask("midi 1 21"); ok(doc()["pedal"] == {"play": "1:1:20", "stop": "1:1:21"}, "aprende play e stop no pedal"); time.sleep(.1); ask("midi 1 21"); time.sleep(.3); ok(not st()["on"], "pedal de stop nao comeca nada"); ask("midi 1 20"); v = ate(lambda v: v["on"], 2); ok(v["on"], "pedal de play comeca"); ask("midi 1 21"); v = ate(lambda v: not v["on"], 2); ok(not v["on"], "pedal de stop para")
 SONG.cue_points = SONG.cue_points + [Cue(108, "Quatro / 1:00 / E")]; ate(lambda v: len(doc()["lib"]) == 12, 3); ok(doc()["shows"][0]["o"] == ["um", "tres", "dois"] and any(l["id"] == "quatro" for l in doc()["lib"]), "locator novo aparece na tela e nao entra sozinho")
+own("src", "track"); poe(["um", "tres", "dois"]); own("press", "go:um"); time.sleep(.4); own("press", "play"); ate(lambda v: v["on"]); time.sleep(1); ok(not st()["sig"], "esperando ltc da track, sem sinal: avisa"); own("press", "stop"); ate(lambda v: not v["on"], 2)
+for fonte, nome in (1, "outra track, so no lado direito"), (2, "a propria track"):
+    ask("fita %d" % fonte); own("press", "go:tres"); time.sleep(.5); own("press", "play"); ate(lambda v: v["on"]); time.sleep(1); v = st(); p = 32 + v["beat"] / 2; q = [int(k) for k in v["tc"].split(":")]
+    ok(v["sig"] and q[0] == 10 and abs(q[1] * 60 + q[2] + q[3] / 25 - p) < .12 and v["infps"] == "25", "le o ltc gravado: %s, %s, %s fps" % (nome, v["tc"], v["infps"])); own("press", "stop"); ate(lambda v: not v["on"], 2)
+ask("fita 3"); time.sleep(.5); ok(not st()["sig"], "musica na entrada nao engana"); ask("fita 0"); own("src", "gen")
 own("press", "play"); quedas = 0
 for _ in range(300): quedas += not st()["link"]; time.sleep(.01)
 ok(quedas == 0, "conexao firme por 3 s, quedas: %d" % quedas); own("press", "stop"); time.sleep(.3)

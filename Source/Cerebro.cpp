@@ -28,7 +28,7 @@ void Cerebro::rebuildTable()
 {
     auto t = std::make_shared<solar::Tabela>(); static std::atomic<int> id { 0 }; t->ver = ++id;
     for (auto& m : songs) t->rows.push_back ({ m.beat0, solar::Tc::parse (tcs[m.id].toStdString()), m.memo });
-    t->fps = solar::fpsIndex (fps.toStdString()); t->on = ltcOn; t->run = runMode;
+    t->fps = solar::fpsIndex (fps.toStdString()); t->on = ltcOn && ! track; t->run = runMode; ltcOut = ltcOn;
     if (table) old.push_back (table); // quem solta a memoria e esta thread, nunca a de audio
     if (old.size() > 16) old.erase (old.begin());
     const SpinLock::ScopedLockType l (tableLock); table = t;
@@ -141,7 +141,7 @@ void Cerebro::press (const String& a)
         auto* c = find (cur); const Musica* m = a == "next" ? neighbour (1) : a == "prev" ? neighbour (-1) : find (a.substring (3));
         if (! on) { goTo (a == "prev" && c && lpos - c->beat0 > .01 ? c : m); return; }
         if (m == nullptr) return; // tocando, so marca
-        marked = m->id == cur || m->id == marked && a.startsWith ("go:") ? String() : m->id;
+        marked = m->id == cur || (m->id == marked && a.startsWith ("go:")) ? String() : m->id;
     }
     else if (a == "loop")
     {
@@ -198,6 +198,7 @@ void Cerebro::command (const var& c, Quem who)
     }
     else if (k == "fps") { fps = solar::FPS[(size_t) solar::fpsIndex (a.toString().toStdString())].id; changed (true); }
     else if (k == "mode") { runMode = a.toString() == "run"; changed (true); }
+    else if (k == "src") { track = a.toString() != "gen"; changed (true); }
     else if (k == "ltc") { ltcOn = a; changed (true); }
     else if (k == "pal") { pal = jlimit (0, 3, (int) a); changed(); }
     else if (k == "remote") { remOn = (bool) a; changed(); }
@@ -241,6 +242,7 @@ void Cerebro::tick()
 {
     const bool on = relogio.playing; const double p = on ? relogio.ppq.load() : lpos;
     if (on != wasOn) { wasOn = on; endSent = false; cue = -1; cueSent = false; goingTo.clear(); if (! on) { loop = leaving = -1; laps = 0; relogio.loopB = relogio.loopA.load(); } }
+    if (! on && ! lplay && marked.isNotEmpty()) { goTo (find (marked)); marked.clear(); return; } // parou, por aqui ou pelo proprio Live: vai pra marcada
     auto* m = at (p); if (m == nullptr) { cur.clear(); return; }
     const bool jumped = relogio.jumps != seenJumps; if (jumped) { seenJumps = relogio.jumps; endSent = false; if (cueSent) { cue = -1; cueSent = false; } if (leaving >= 0) leaving = -1; }
     if (m->id != cur)
@@ -286,7 +288,12 @@ String Cerebro::state() const
             if (const double t = (m->limit - p) * 60 / bpm; t < 10) { auto* w = at (m->limit); auto* x = expected(); if (w && w != x) o->setProperty ("wrong", obj ({ { "n", w->n }, { "s", t } })); }
         const auto& r = solar::FPS[(size_t) solar::fpsIndex (fps.toStdString())]; auto i = tcs.find (m->id);
         const auto a = solar::Tc::parse (i == tcs.end() ? "01:00:00:00" : i->second.toStdString()); const double s = on ? relogio.tcSec.load() : (p - m->beat0) * 60 / bpm;
-        o->setProperty ("tc", String (solar::Tc::from (a.frames (r) + (int64_t) std::floor (s * r.rate + 1e-6), r).str())); o->setProperty ("extra", on && relogio.tcSec - relogio.posSec > .01);
+        o->setProperty ("tc", String (solar::Tc::from (a.frames (r) + (int64_t) std::floor (s * r.rate + 1e-6), r).str())); o->setProperty ("extra", ! track && on && relogio.tcSec - relogio.posSec > .01);
+    }
+    if (track)
+    {
+        const auto t = fita.tc.load(); o->setProperty ("tc", String (solar::Tc { (int) (t >> 24 & 255), (int) (t >> 16 & 255), (int) (t >> 8 & 255), (int) (t & 255) }.str()));
+        o->setProperty ("sig", fita.ok.load()); o->setProperty ("infps", String (fita.fps.load()));
     }
     return JSON::toString (v, true);
 }
@@ -300,7 +307,7 @@ var Cerebro::docVar (bool full) const
     }
     Array<var> w; for (auto& s : shows) w.add (obj ({ { "n", s.n }, { "o", arr (s.o) }, { "off", arr (s.off) }, { "go", arr (s.go) } }));
     Array<var> lb; if (full) for (auto& i : lib) { auto* m = find (i.id); lb.add (obj ({ { "id", i.id }, { "n", i.n }, { "k", i.kind }, { "bar", (int) (i.b / bar) + 1 }, { "dur", m ? songDur (*m) : i.dur }, { "key", i.key } })); }
-    auto d = obj ({ { "lib", lb }, { "songs", sv }, { "shows", w }, { "sh", sh }, { "fps", fps }, { "mode", runMode ? "run" : "follow" }, { "pal", pal }, { "ltc", ltcOn }, { "prop", arr (prop) }, { "bad", arr (bad) } });
+    auto d = obj ({ { "lib", lb }, { "songs", sv }, { "shows", w }, { "sh", sh }, { "fps", fps }, { "mode", runMode ? "run" : "follow" }, { "pal", pal }, { "ltc", ltcOn }, { "src", track ? "track" : "gen" }, { "prop", arr (prop) }, { "bad", arr (bad) } });
     if (full) { auto* pm = new DynamicObject(); var pv (pm); for (auto& p : pedal) pm->setProperty (p.first, p.second); auto* q = d.getDynamicObject(); q->setProperty ("remote", obj ({ { "on", remOn.load() }, { "url", url }, { "pin", pinCode }, { "n", clients } })); q->setProperty ("pedal", pv); q->setProperty ("learn", learning); }
     return d;
 }
@@ -333,7 +340,7 @@ void Cerebro::load (const String& text)
     }
     if (auto* a = d["shows"].getArray()) for (auto& s : *a) shows.add ({ s["n"].toString(), strs (s["o"]), strs (s["off"]), strs (s["go"]) });
     if (shows.isEmpty()) shows.add ({ "show 1", {}, {}, {} });
-    sh = jlimit (0, shows.size() - 1, (int) d["sh"]); fps = solar::FPS[(size_t) solar::fpsIndex (d["fps"].toString().toStdString())].id; runMode = d["mode"].toString() == "run"; ltcOn = d.getProperty ("ltc", true); pal = jlimit (0, 3, (int) d["pal"]);
+    sh = jlimit (0, shows.size() - 1, (int) d["sh"]); fps = solar::FPS[(size_t) solar::fpsIndex (d["fps"].toString().toStdString())].id; runMode = d["mode"].toString() == "run"; ltcOn = d.getProperty ("ltc", true); track = d["src"].toString() != "gen"; pal = jlimit (0, 3, (int) d["pal"]);
     if (auto* o = d["pedal"].getDynamicObject()) for (auto& p : o->getProperties()) pedal[p.name.toString()] = p.value.toString();
     midiWanted = ! pedal.empty(); if (d["remote"]["pin"].toString().length() == 4) pinCode = d["remote"]["pin"].toString(); remOn = (bool) d["remote"]["on"];
     lib.clear(); if (d["cues"].isArray()) readCues (d["cues"]); // sem o Live conectado, o LTC ja sai certo

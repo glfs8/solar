@@ -13,7 +13,7 @@ const tell=t=>{note=t;noteT=performance.now()+2500};
 const secs=t=>{const[h,m,s]=t.split(':').map(Number);return h*3600+m*60+s};
 const clash=id=>!off(id)&&songs().some(j=>{const a=secs(S.songs[id].tc),b=secs(S.songs[j].tc);return j!==id&&!off(j)&&b<a+S.songs[id].dur&&b+S.songs[j].dur>a});
 for(const n of['play','next','prev','loop'])$(n).onclick=()=>send('press',n);
-$('fps').onclick=()=>{const k=['24','25','29.97df','29.97','30'];send('fps',k[(k.indexOf(S.fps)+1)%5])};$('lm').onclick=()=>send('mode',S.mode==='run'?'follow':'run');$('hear').onclick=()=>send('ltc',!S.ltc);$('sun').onclick=()=>{cfg=!cfg;lib=false;send('learn','');list()};
+$('fps').onclick=()=>{if(S.src==='track')return;const k=['24','25','29.97df','29.97','30'];send('fps',k[(k.indexOf(S.fps)+1)%5])};$('lm').onclick=()=>S.src!=='track'&&send('mode',S.mode==='run'?'follow':'run');$('hear').onclick=()=>send('ltc',!S.ltc);$('sun').onclick=()=>{cfg=!cfg;lib=false;send('learn','');list()};
 /* teclado, quando a janela do plugin esta na frente */
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!S)return;const k=e.key;if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();undo();return}if(e.ctrlKey||e.metaKey||e.altKey)return;
  const a={' ':'play',ArrowRight:'next',ArrowLeft:'prev',l:'loop',L:'loop'}[k];if(a){e.preventDefault();if(!e.repeat)send('press',a)}else if(/^[1-8]$/.test(k)&&!e.repeat){const b=$('pa').children[k-1];if(b)b.click()}});
@@ -26,6 +26,7 @@ function list(){if(!S)return;$('cfg').hidden=!cfg&&!lib;$('ls').hidden=cfg||lib;
   const n=el('button','nm',g.n);n.title=V.on?'mark as next':'go to this song';n.onclick=()=>{if(!moved&&!off(id))send('press','go:'+id)};
   const e=el('button','e'+(goes(id)?'':' no'),'go');e.setAttribute('aria-label',g.n+(goes(id)?': goes straight on':': waits for play'));e.onclick=()=>{mark();flip(show().go,id);push()};
   let t;if(editing===id){t=el('input','tc');t.value=g.tc;t.setAttribute('aria-label','timecode start');const end=ok=>{if(editing!==id)return;editing=null;const m=/^(\d{1,2})(?:[:;.](\d{1,2}))?(?:[:;.](\d{1,2}))?(?:[:;.](\d{1,2}))?$/.exec(t.value.trim());if(ok&&m){const v=[m[1],m[2]||0,m[3]||0,m[4]||0].map(Number);if(v[0]<24&&v[1]<60&&v[2]<60&&v[3]<24){mark();g.tc=v.map(q=>String(q).padStart(2,'0')).join(':');push();return}}if(ok)tell('that timecode does not exist');list()};t.onblur=()=>end(true);t.onkeydown=v=>{v.stopPropagation();if(v.key==='Enter')end(true);if(v.key==='Escape')end(false)};setTimeout(()=>{t.focus();t.select()})}
+  else if(S.src==='track')t=el('span','tc trk','from track');
   else{t=el('button','tc'+(clash(id)?' bad':''),g.tc);t.title=clash(id)?'overlaps another song':'edit start';t.onclick=()=>{editing=id;list()}}
   l.append(el('i','g'),p,n,el('span','',g.key),el('span','',mmss(g.dur)),e,t);return l}));u.scrollTop=y;skin()}
 const key=(t,f,c='',l)=>{const b=el('button','key sm '+c,t);b.onclick=f;if(l)b.setAttribute('aria-label',l);return b};
@@ -57,13 +58,13 @@ function config(){const c=$('cfg'),y=c.scrollTop,row=(n,...x)=>{const s=el('sect
  const info=el('span');if(R.on){info.append(el('em','',R.url||'starting'),`  pin `,el('em','',R.pin),el('br'),el('small','',R.n===1?'1 screen connected':`${R.n} screens connected`))}else info.append(el('small','','ipad and phone, on the same wifi'));
  const pd=el('div','pd');for(const a of['play','stop','next','prev']){const v=S.pedal[a],d=el('div'),q=v&&v.split(':'),l=S.learn===a;d.append(el('span','',(a==='play'?'play / stop':a)+(v&&!l?`, ${KD[q[0]]} ${q[2]}`:'')),key(l?'press it':v?'clear':'learn',()=>send(v&&!l?'unlearn':'learn',a),l?'on':'',`${a}: ${v?'clear':'learn'} pedal`));pd.append(d)}
  const live=el('small','',V.link?'connected':V.port?'not connected. settings, link tempo midi, control surface: Solar':'another Solar is open. keep only one');
- c.replaceChildren(row('colour',...pal),row('remote',key(R.on?'on':'off',()=>send('remote',!R.on),R.on?'on':'','remote'),info),row('pedal',pd),row('ableton',live),...(S.bad.length?[row('locators',el('small','','not understood: '+S.bad.slice(0,6).join(', ')))]:[]));c.scrollTop=y;skin()}
+ c.replaceChildren(row('colour',...pal),row('remote',key(R.on?'on':'off',()=>send('remote',!R.on),R.on?'on':'','remote'),info),row('ltc',key('from track',()=>send('src','track'),S.src==='track'?'on':''),key('generated',()=>send('src','gen'),S.src==='track'?'':'on'),el('small','',S.src==='track'?'pick the ltc track in the sidechain':'solar makes it, one hour per song')),row('pedal',pd),row('ableton',live),...(S.bad.length?[row('locators',el('small','','not understood: '+S.bad.slice(0,6).join(', ')))]:[]));c.scrollTop=y;skin()}
 /* ---- janela ---- */
 const X0=212,X1=838,PY=u=>252-104*u*(1-u),N=35;$('path').innerHTML=Array.from({length:N+24},()=>'<b></b>').join('');const beads=[...$('path').children],SPR=[0,1,2,3].map(i=>`url(p_b${i}.webp)`);
 for(const i of['ship0','ship1','sun0','sun1','sun2','play1']){const m=new Image();m.src=`p_${i}.webp`;(window._pre=window._pre||[]).push(m)}
 let lastMark='',lastCur,lastP='',tick=0,lastLink;
 function paint(g){
- set($('fps'),S.fps+(S.fps.length<3?' fps':''));set($('lm'),S.mode==='run'?'loop: ltc runs':'loop: ltc repeats');set($('hear'),S.ltc?'ltc on':'ltc off');$('hear').classList.toggle('on',S.ltc);$('hear').setAttribute('aria-pressed',S.ltc);
+ const tr=S.src==='track',ff=tr?V.infps||'':S.fps;$('fps').disabled=$('lm').disabled=tr;set($('fps'),ff?ff+(ff.length<3?' fps':''):'fps');set($('lm'),tr?'ltc from track':S.mode==='run'?'loop: ltc runs':'loop: ltc repeats');set($('hear'),S.ltc?'ltc on':'ltc off');$('hear').classList.toggle('on',S.ltc);$('hear').setAttribute('aria-pressed',S.ltc);
  const lp=V.loop>=0;$('loop').classList.toggle('on',lp);$('loop').setAttribute('aria-pressed',lp);$('play').setAttribute('aria-pressed',!!V.on);
  if(!g){if(lastP!=='-'){lastP='-';$('pa').replaceChildren()}skin();return}
  const n=g.parts.length,per=n>8?7:8;if(lastP.split('|')[0]!==V.cur+V.part)page=Math.floor(V.part/per);const k=[V.cur+V.part,V.cue,n,page,g.parts.map(p=>p.n)].join('|');
@@ -86,7 +87,7 @@ function frame(now){requestAnimationFrame(frame);if(!S)return;const g=S.songs[V.
   beads.forEach((b,i)=>{const big=i>=N,p=big?g.parts[i-N]:null,k=big?(p?p.b/V.len:-1):i/(N-1),d=k<u;if(!(k>=0&&k<=1)||(!big&&g.parts.some(q=>Math.abs(q.b/V.len-k)<.017))){b.style.display='none';return}b.style.display='';b.style.left=X0+34+(X1-X0-68)*k+'px';b.style.top=PY(k)+'px';b.style.backgroundImage=SPR[(big?2:0)+ +d]});
   set($('pt'),V.cue>=0?'to '+g.parts[V.cue].n:g.parts[V.part].n)}
  $('ship').style.left=x+'px';$('ship').style.top=y+3+(V.on&&!still?Math.sin(now/260)*2:0)+'px';$('pt').style.left=Math.max(260,Math.min(790,x))+'px';$('pt').style.top=y+37+'px';
- digits($('tc'),V.tc||'00:00:00:00');$('tc').classList.toggle('off',!V.on||!S.ltc);set($('tl'),!S.ltc?'ltc off':V.on?(V.extra?'ltc running past the loop':'sending ltc'):'ltc stopped')}
+ digits($('tc'),V.tc||'00:00:00:00');$('tc').classList.toggle('off',!V.on||!S.ltc);$('tc').classList.toggle('miss',S.src==='track'&&!!V.on&&!V.sig);set($('tl'),!S.ltc?'ltc off':S.src==='track'?(V.sig?'reading ltc from the track':V.on?'no ltc coming in':'ltc stopped'):V.on?(V.extra?'ltc running past the loop':'sending ltc'):'ltc stopped')}
 const fit=()=>{$('pl').style.transform=`scale(${Math.min(innerWidth/1040,innerHeight/760)})`};addEventListener('resize',fit);fit();
 const onDoc=d=>{const p=S&&S.pal;S=unpack(d);S.remote=S.remote||{};S.pedal=S.pedal||{};if(p!==S.pal)$('pl').style.backgroundImage=`url(panel${S.pal}.webp)`;lastP='';S.lib=S.lib||[];if(!dg&&!editing&&!naming)(lib&&document.activeElement&&document.activeElement.closest('#hd'))?library():list()},onSt=v=>V=v;
 const J2=x=>typeof x==='string'?JSON.parse(x):x;

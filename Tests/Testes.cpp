@@ -49,5 +49,16 @@ int main()
         SolarProcessor x; juce::MemoryBlock m; x.cerebro.command (juce::JSON::fromString ("[\"fps\",\"30\"]"), Cerebro::dono); x.cerebro.command (juce::JSON::fromString ("[\"pal\",2]"), Cerebro::remoto); x.getStateInformation (m); SolarProcessor y; y.setStateInformation (m.getData(), (int) m.getSize());
         const auto d = juce::JSON::fromString (y.cerebro.doc (true)); ok (d["fps"] == "30", "guarda no projeto"); ok ((int) d["pal"] == 0, "remoto nao muda ajuste"); ok (! y.cerebro.doc (false).contains ("\"pin\""), "pin nao vai pra rede");
     }
+    for (double sr : { 44100.0, 48000.0, 96000.0 }) for (int f = 0; f < 5; ++f) // gravacao ruim: baixa, invertida, abafada, com chiado e fora do zero
+    {
+        Tabela t; t.ver = 40; t.fps = f; t.rows.push_back ({ 0, Tc::parse ("01:09:50:00"), nullptr }); Rolo x; x.fs = sr; x.r.prepare (sr); x.go (t, 20); Leitor l; l.prepare (sr); float lp = 0; juce::Random q (3); int lost = 0, wrong = 0, first = -1;
+        for (size_t i = 0; i < x.out.size(); ++i)
+        {
+            lp += .45f * (float) std::min (1.0, 48000 / sr * 1.0) * (-.04f * x.out[i] - lp); const float v = lp + .002f * (q.nextFloat() - .5f) + .01f; l.process (&v, 1);
+            if (i % 480 == 0) { if (l.locked()) { if (first < 0) first = (int) i; const auto want = t.rows[0].tc.frames (FPS[(size_t) f]) + (int64_t) std::floor ((double) i / sr * FPS[(size_t) f].rate); wrong += std::abs (l.now().frames (FPS[(size_t) f]) - want) > 1; } else if (first >= 0) ++lost; }
+        }
+        ok (first >= 0 && first < sr * .3 && lost == 0 && wrong == 0 && std::string (l.name()) == FPS[(size_t) f].id, "le gravado " + std::to_string ((int) sr) + " " + FPS[(size_t) f].id + ": trava em " + std::to_string (first / sr) + " s, perdeu " + std::to_string (lost) + ", errou " + std::to_string (wrong) + ", achou " + l.name());
+    }
+    {   Leitor l; l.prepare (48000); juce::Random q (5); int k = 0; for (int i = 0; i < 48000 * 60; ++i) { const float v = .4f * std::sin (i * .03f) * std::sin (i * .0007f) + .2f * (q.nextFloat() - .5f); l.process (&v, 1); k += l.locked(); } ok (k == 0, "musica e chiado nao viram ltc"); }
     std::cout << (bad ? "FALHAS: " : "tudo certo ") << bad << "\n"; return bad != 0;
 }

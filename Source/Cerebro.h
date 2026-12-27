@@ -33,6 +33,11 @@ public:
 
     solar::Relogio relogio;
 
+    // LTC gravado que chega de outra track. Escrito pela thread de audio.
+    struct Fita { std::atomic<juce::int64> tc { 0 }; std::atomic<const char*> fps { "" }; std::atomic<bool> ok { false }; } fita;
+    bool fromTrack() const { return track; }
+    bool ltcIsOn() const { return ltcOut; }
+
 private:
     struct Item { juce::String id, n, kind, key; double b = 0, dur = 0; }; // cada locator do projeto
     struct Show { juce::String n; juce::StringArray o, off, go; };
@@ -74,7 +79,7 @@ private:
     juce::String fps { "25" }, pinCode, url;
     bool runMode = false, ltcOn = true; int pal = 0, clients = 0;
     juce::StringArray prop;
-    std::atomic<bool> remOn { false }, midiWanted { false };
+    std::atomic<bool> track { true }, ltcOut { true }, remOn { false }, midiWanted { false };
     juce::String learning; std::map<juce::String, juce::String> pedal; juce::uint32 pedalAt = 0; juce::String pedalLast;
 
     // vindo do Live, vale com o som parado

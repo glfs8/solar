@@ -11,10 +11,10 @@ struct Toca : AudioPlayHead
 };
 int main (int argc, char** argv)
 {
-    ScopedJuceInitialiser_GUI gui; SolarProcessor x; Toca t; x.setPlayHead (&t); x.setPlayConfigDetails (2, 2, 48000, 256); x.prepareToPlay (48000, 256); std::atomic<bool> quit { false }; std::vector<float> rec; rec.reserve (48000 * 400);
+    ScopedJuceInitialiser_GUI gui; SolarProcessor x; Toca t; x.setPlayHead (&t); x.setRateAndBufferSizeDetails (48000, 256); std::atomic<int> tape { 0 }; solar::Ltc rolo; rolo.start (solar::Tc::parse ("10:00:00:00"), 1); x.prepareToPlay (48000, 256); std::atomic<bool> quit { false }; std::vector<float> rec; rec.reserve (48000 * 400);
     std::thread audio ([&]
     {
-        auto next = std::chrono::steady_clock::now(); AudioBuffer<float> b (2, 256); MidiBuffer m;
+        auto next = std::chrono::steady_clock::now(); AudioBuffer<float> b (4, 256); MidiBuffer m;
         while (! quit)
         {
             int left = 256;
@@ -24,7 +24,7 @@ int main (int argc, char** argv)
                 if (t.on && t.to >= 0 && bar - t.p < 1e-9) { t.p = t.to; t.to = -1; }
                 else if (t.on && t.to >= 0) n = jmin (n, jmax (1, (int) std::ceil ((bar - t.p) / per)));
                 const double e = t.la + t.ll; if (t.on && t.lp && t.p < e) n = jmin (n, jmax (1, (int) std::ceil ((e - t.p) / per)));
-                AudioBuffer<float> c (b.getArrayOfWritePointers(), 2, 0, n); c.clear(); x.processBlock (c, m); if (rec.size() < rec.capacity()) rec.insert (rec.end(), c.getReadPointer (0), c.getReadPointer (0) + n);
+                AudioBuffer<float> c (b.getArrayOfWritePointers(), 4, 0, n); c.clear(); if (tape && t.on) for (int i = 0; i < n; ++i) c.setSample (tape == 1 ? 3 : 0, i, -.2f * rolo.next ((t.p + i * per) * 60 / t.bpm)); if (tape == 3) for (int i = 0; i < n; ++i) c.setSample (0, i, .5f * std::sin (i * .1f)); x.processBlock (c, m); if (rec.size() < rec.capacity()) rec.insert (rec.end(), c.getReadPointer (0), c.getReadPointer (0) + n);
                 if (t.on) { const bool in = t.p < e; t.p += n * per; if (t.to >= 0 && t.p >= bar - per) t.p = bar; if (t.lp && in && t.p >= e - per * .5) t.p -= t.ll; }
                 left -= n;
             }
@@ -37,7 +37,7 @@ int main (int argc, char** argv)
         while (! quit) { if (s.waitUntilReady (true, 200) != 1) continue; std::unique_ptr<StreamingSocket> c (s.waitForNextConnection()); std::string in; char b[2048];
             while (c && ! quit) { if (c->waitUntilReady (true, 200) != 1) continue; const int n = c->read (b, sizeof b, false); if (n <= 0) break; in.append (b, (size_t) n);
                 for (size_t nl; (nl = in.find ('\n')) != std::string::npos;) { const auto a = String::fromUTF8 (in.data(), (int) nl); in.erase (0, nl + 1); const auto k = a.upToFirstOccurrenceOf (" ", false, false), v = a.fromFirstOccurrenceOf (" ", false, false); String r = "ok";
-                    if (k == "own") x.cerebro.command (JSON::fromString (v), Cerebro::dono); else if (k == "midi") { auto z = StringArray::fromTokens (v, " ", ""); x.cerebro.midi (z[0].getIntValue(), 1, z[1].getIntValue()); } else if (k == "doc") r = x.cerebro.doc (true); else if (k == "st") r = x.cerebro.state();
+                    if (k == "own") x.cerebro.command (JSON::fromString (v), Cerebro::dono); else if (k == "midi") { auto z = StringArray::fromTokens (v, " ", ""); x.cerebro.midi (z[0].getIntValue(), 1, z[1].getIntValue()); } else if (k == "fita") tape = v.getIntValue(); else if (k == "doc") r = x.cerebro.doc (true); else if (k == "st") r = x.cerebro.state();
                     else if (k == "quit") { quit = true; MessageManager::getInstance()->stopDispatchLoop(); }
                     else { const ScopedLock g (t.l); if (k == "get") r = String (t.p, 9) + " " + String ((int) t.on) + " " + String (t.bpm) + " " + String ((int) t.lp) + " " + String (t.la) + " " + String (t.ll) + " " + String (t.q);
                         else if (k == "p") t.p = v.getDoubleValue(); else if (k == "bpm") t.bpm = v.getDoubleValue(); else if (k == "lp") t.lp = v.getIntValue(); else if (k == "la") t.la = v.getDoubleValue(); else if (k == "ll") t.ll = v.getDoubleValue(); else if (k == "q") t.q = v.getIntValue();
